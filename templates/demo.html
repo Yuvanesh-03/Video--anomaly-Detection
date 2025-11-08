@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Anomaly Detection - Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .demo-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px 0;
+        }
+
+        .demo-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .demo-button {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .demo-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .demo-result {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            text-align: center;
+            display: none;
+        }
+
+        .demo-result.show {
+            display: block;
+        }
+
+        .demo-result h3 {
+            margin-bottom: 10px;
+        }
+
+        .demo-result.normal {
+            border-color: #28a745;
+        }
+
+        .demo-result.abnormal {
+            border-color: #dc3545;
+        }
+
+        .status-banner {
+            background: linear-gradient(45deg, #ffc107, #fd7e14);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .navigation {
+            text-align: center;
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background-color: #667eea;
+            color: white;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .feature-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .feature-icon {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+        }
+
+        .feature-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .feature-desc {
+            color: #666;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Video Anomaly Detection</h1>
+            <p>Interactive Demo - See the system in action</p>
+        </div>
+
+        <div class="status-banner">
+            <strong>Demo Mode Active</strong><br>
+            This is a demonstration of the video anomaly detection system.
+        </div>
+
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon">📹</div>
+                <div class="feature-title">Video Upload</div>
+                <div class="feature-desc">Upload MP4, AVI, MOV, or MKV videos for analysis</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎥</div>
+                <div class="feature-title">Real-time Webcam</div>
+                <div class="feature-desc">Live anomaly detection using your webcam</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🧠</div>
+                <div class="feature-title">AI-Powered</div>
+                <div class="feature-desc">VGG16 + LSTM neural network analysis</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <div class="feature-title">Fast Results</div>
+                <div class="feature-desc">Quick processing with confidence scores</div>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>🎮 Try the Demo</h2>
+            <p>Click the buttons below to simulate video analysis:</p>
+            
+            <div style="text-align: center; margin: 20px 0;">
+                <button class="demo-button" onclick="simulateDetection('normal')">
+                    Simulate Normal Video
+                </button>
+                <button class="demo-button" onclick="simulateDetection('abnormal')">
+                    Simulate Abnormal Video
+                </button>
+                <button class="demo-button" onclick="simulateDetection('random')">
+                    Random Prediction
+                </button>
+            </div>
+
+            <div class="demo-result" id="demoResult">
+                <h3 id="demoTitle"></h3>
+                <p id="demoConfidence"></p>
+                <p id="demoDescription"></p>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>🚀 System Features</h2>
+            <ul style="color: #666; line-height: 1.8;">
+                <li>✅ Supports multiple video formats (MP4, AVI, MOV, MKV)</li>
+                <li>✅ Real-time webcam detection (30-frame analysis window)</li>
+                <li>✅ VGG16 feature extraction with LSTM classification</li>
+                <li>✅ Confidence scoring for predictions</li>
+                <li>✅ Drag & drop file upload interface</li>
+                <li>✅ Responsive web design for all devices</li>
+                <li>✅ RESTful API for easy integration</li>
+                <li>✅ CORS enabled for cross-origin requests</li>
+            </ul>
+        </div>
+
+        <div class="navigation">
+            <a href="/" class="nav-btn">📤 Upload Video</a>
+            <a href="/webcam" class="nav-btn">🎥 Webcam Detection</a>
+            <a href="/cctv" class="nav-btn">🛡️ CCTV Dashboard</a>
+        </div>
+    </div>
+
+    <script>
+        function simulateDetection(type) {
+            const resultDiv = document.getElementById('demoResult');
+            const title = document.getElementById('demoTitle');
+            const confidence = document.getElementById('demoConfidence');
+            const description = document.getElementById('demoDescription');
+
+            // Reset result
+            resultDiv.className = 'demo-result';
+            resultDiv.classList.add('show');
+
+            // Simulate processing time
+            title.textContent = 'Processing...';
+            confidence.textContent = 'Analyzing video frames...';
+            description.textContent = 'This may take a few seconds';
+
+            setTimeout(() => {
+                let prediction, conf, desc, className;
+                
+                switch(type) {
+                    case 'normal':
+                        prediction = 'Normal';
+                        conf = (Math.random() * 20 + 75).toFixed(1);
+                        desc = 'No anomalous activities detected. The video shows normal behavior patterns.';
+                        className = 'normal';
+                        break;
+                    case 'abnormal':
+                        prediction = 'Abnormal';
+                        conf = (Math.random() * 20 + 70).toFixed(1);
+                        desc = 'Suspicious activity detected. Unusual behavior patterns identified in the video.';
+                        className = 'abnormal';
+                        break;
+                    default:
+                        prediction = Math.random() > 0.5 ? 'Normal' : 'Abnormal';
+                        conf = (Math.random() * 25 + 70).toFixed(1);
+                        if (prediction === 'Normal') {
+                            desc = 'No anomalous activities detected.';
+                        } else {
+                            desc = 'Anomalous activity detected in the video.';
+                        }
+                        className = prediction.toLowerCase();
+                }
+
+                title.textContent = `Prediction: ${prediction}`;
+                confidence.textContent = `Confidence: ${conf}%`;
+                description.textContent = desc;
+                resultDiv.classList.add(className);
+            }, 2000);
+        }
+
+        // Add some animation on page load
+        window.addEventListener('load', () => {
+            const cards = document.querySelectorAll('.feature-card');
+            cards.forEach((card, index) => {
+                setTimeout(() => {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    card.style.transition = 'all 0.5s ease';
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 50);
+                }, index * 100);
+            });
+        });
+    </script>
+</body>
+</html>

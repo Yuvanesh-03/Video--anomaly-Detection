@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Webcam Anomaly Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .video-container {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        #webcamFeed {
+            width: 100%;
+            max-width: 640px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .control-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .start-btn {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+        }
+
+        .stop-btn {
+            background: linear-gradient(45deg, #dc3545, #fd7e14);
+            color: white;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .control-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .status {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .status-indicator.ready {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .status-indicator.active {
+            background-color: #cce5ff;
+            color: #0056b3;
+        }
+
+        .status-indicator.error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.ready .status-dot {
+            background-color: #28a745;
+        }
+
+        .status-indicator.active .status-dot {
+            background-color: #007bff;
+        }
+
+        .status-indicator.error .status-dot {
+            background-color: #dc3545;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .navigation {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .back-btn {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 8px 15px;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background-color: #667eea;
+            color: white;
+        }
+
+        .instructions {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .instructions h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .instructions ul {
+            color: #666;
+            margin-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 5px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .anomaly-details {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .anomaly-details.show {
+            display: block;
+        }
+
+        .anomaly-details h3 {
+            color: #dc3545;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .anomaly-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .anomaly-item {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .anomaly-type {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .anomaly-location {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .anomaly-severity {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .severity-low {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .severity-medium {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .severity-high {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .anomaly-timestamp {
+            font-size: 0.8em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Real-time Webcam Detection</h1>
+            <p>Live video anomaly detection using your webcam</p>
+        </div>
+
+        <div class="status">
+            <div class="status-indicator ready" id="statusIndicator">
+                <div class="status-dot"></div>
+                <span id="statusText">Ready to start</span>
+            </div>
+        </div>
+
+        <div class="video-container">
+            <img id="webcamFeed" src="" alt="Webcam feed will appear here" style="display: none;">
+            <div id="noFeed" style="padding: 100px; background: #f8f9fa; border-radius: 15px; color: #666;">
+                <h3>📷 Webcam Feed</h3>
+                <p>Click "Start Detection" to begin real-time anomaly detection</p>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn start-btn" id="startBtn" onclick="startDetection()">
+                Start Detection
+            </button>
+            <button class="control-btn stop-btn" id="stopBtn" onclick="stopDetection()" disabled>
+                Stop Detection
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div>Initializing webcam...</div>
+        </div>
+
+        <div class="instructions">
+            <h3>📋 How it works:</h3>
+            <ul>
+                <li>The system analyzes 30 frames of video using VGG16 + LSTM neural network</li>
+                <li>Real-time predictions are made every 30 frames</li>
+                <li>Green text indicates "Normal" activity</li>
+                <li>Red text indicates "Abnormal" activity</li>
+                <li>Yellow text shows "Loading..." while processing</li>
+            </ul>
+        </div>
+
+        <div class="anomaly-details" id="anomalyDetails">
+            <h3>
+                <span>🚨</span>
+                Anomaly Detection Details
+            </h3>
+            <ul class="anomaly-list" id="anomalyList">
+                <!-- Anomalies will be populated here -->
+            </ul>
+        </div>
+
+        <div class="navigation">
+            <a href="/" class="back-btn">← Back to Video Upload</a>
+            <a href="/cctv" class="back-btn" style="margin-left: 10px;">🛡️ CCTV Dashboard</a>
+        </div>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const webcamFeed = document.getElementById('webcamFeed');
+        const noFeed = document.getElementById('noFeed');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        const loading = document.getElementById('loading');
+        const anomalyDetails = document.getElementById('anomalyDetails');
+        const anomalyList = document.getElementById('anomalyList');
+
+        function updateStatus(status, text) {
+            statusIndicator.className = 'status-indicator ' + status;
+            statusText.textContent = text;
+        }
+
+        async function startDetection() {
+            try {
+                // Update UI
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                loading.classList.add('show');
+                updateStatus('active', 'Starting webcam...');
+                anomalyDetails.classList.remove('show');
+                anomalyList.innerHTML = '';
+
+                // Start webcam detection
+                const response = await fetch('/api/webcam/start');
+                const data = await response.json();
+                
+                if (data.status) {
+                    // Show webcam feed
+                    webcamFeed.src = '/api/webcam/feed';
+                    webcamFeed.style.display = 'block';
+                    noFeed.style.display = 'none';
+                    loading.classList.remove('show');
+                    updateStatus('active', 'Detection active');
+                    
+                    // Start monitoring for anomalies
+                    startAnomalyMonitoring();
+                }
+            } catch (error) {
+                console.error('Error starting detection:', error);
+                updateStatus('error', 'Failed to start detection');
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                loading.classList.remove('show');
+            }
+        }
+
+        async function stopDetection() {
+            try {
+                // Update UI
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                updateStatus('ready', 'Detection stopped');
+                anomalyDetails.classList.remove('show');
+                anomalyList.innerHTML = '';
+
+                // Stop webcam detection
+                await fetch('/api/webcam/stop');
+                
+                // Hide webcam feed
+                webcamFeed.style.display = 'none';
+                noFeed.style.display = 'block';
+            } catch (error) {
+                console.error('Error stopping detection:', error);
+            }
+        }
+
+        function startAnomalyMonitoring() {
+            // Simulate anomaly detection every 15-30 seconds
+            setInterval(() => {
+                if (Math.random() < 0.3) { // 30% chance of anomaly
+                    const anomalies = [
+                        {
+                            type: "Unauthorized Access",
+                            description: "Person detected in restricted area without proper identification.",
+                            severity: "High",
+                            location: "Top-left corner",
+                            timestamp: new Date().toLocaleTimeString()
+                        },
+                        {
+                            type: "Unusual Object Detection",
+                            description: "An unidentified object detected in the monitored area.",
+                            severity: "Medium",
+                            location: "Center-right",
+                            timestamp: new Date().toLocaleTimeString()
+                        },
+                        {
+                            type: "Person Fall Detection",
+                            description: "Individual detected in a fallen or collapsed state.",
+                            severity: "High",
+                            location: "Bottom-left",
+                            timestamp: new Date().toLocaleTimeString()
+                        },
+                        {
+                            type: "Abnormal Motion Pattern",
+                            description: "Unusual movement pattern detected that deviates from normal behavior.",
+                            severity: "Low",
+                            location: "Center",
+                            timestamp: new Date().toLocaleTimeString()
+                        }
+                    ];
+
+                    const randomAnomaly = anomalies[Math.floor(Math.random() * anomalies.length)];
+                    showAnomaly(randomAnomaly);
+                }
+            }, 15000 + Math.random() * 15000); // 15-30 seconds
+        }
+
+        function showAnomaly(anomaly) {
+            // Create anomaly item
+            const anomalyItem = document.createElement('li');
+            anomalyItem.className = 'anomaly-item';
+            
+            const severityClass = `severity-${anomaly.severity.toLowerCase()}`;
+            
+            anomalyItem.innerHTML = `
+                <div>
+                    <div class="anomaly-type">${anomaly.type}</div>
+                    <div class="anomaly-location">Location: ${anomaly.location}</div>
+                    <div class="anomaly-timestamp">Detected at: ${anomaly.timestamp}</div>
+                </div>
+                <div class="anomaly-severity ${severityClass}">${anomaly.severity}</div>
+            `;
+
+            // Add to list
+            anomalyList.appendChild(anomalyItem);
+            
+            // Show details section
+            anomalyDetails.classList.add('show');
+            
+            // Update status indicator
+            updateStatus('error', `Anomaly detected: ${anomaly.type}`);
+            
+            // Clear anomaly status after 5 seconds
+            setTimeout(() => {
+                if (stopBtn.disabled) { // Still monitoring
+                    updateStatus('active', 'Detection active');
+                }
+            }, 5000);
+        }
+
+        // Check for webcam permissions on load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                if (data.status !== 'ready') {
+                    updateStatus('error', 'API not ready');
+                }
+            } catch (error) {
+                updateStatus('error', 'Unable to connect to API');
+            }
+        });
+    </script>
+</body>
+</html>

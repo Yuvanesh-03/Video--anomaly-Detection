@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Anomaly Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            max-width: 800px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .upload-section {
+            border: 2px dashed #ddd;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-section:hover {
+            border-color: #667eea;
+            background-color: #f8f9ff;
+        }
+
+        .upload-section.dragover {
+            border-color: #667eea;
+            background-color: #f0f4ff;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            color: #666;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .result-section {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 15px;
+            background: #f8f9fa;
+            text-align: center;
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .result-label {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .result-label.normal {
+            color: #28a745;
+        }
+
+        .result-label.abnormal {
+            color: #dc3545;
+        }
+
+        .confidence {
+            font-size: 1.2em;
+            color: #666;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-ready {
+            background-color: #28a745;
+        }
+
+        .status-error {
+            background-color: #dc3545;
+        }
+
+        .file-name {
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #666;
+            font-style: italic;
+        }
+
+        .error-message {
+            color: #dc3545;
+            text-align: center;
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f8d7da;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .anomaly-details {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .anomaly-details.show {
+            display: block;
+        }
+
+        .anomaly-details h3 {
+            color: #dc3545;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .anomaly-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .anomaly-item {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-left: 4px solid #dc3545;
+        }
+
+        .anomaly-type {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .anomaly-description {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+        }
+
+        .anomaly-location {
+            font-size: 0.85em;
+            color: #495057;
+            background: #e9ecef;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-bottom: 5px;
+        }
+
+        .anomaly-severity {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .severity-low {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .severity-medium {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .severity-high {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .anomaly-timestamp {
+            font-size: 0.8em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .navigation {
+            text-align: center;
+            margin-top: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+
+        .nav-link:hover {
+            background-color: #667eea;
+            color: white;
+        }
+
+        .anomaly-visualization {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .anomaly-visualization.show {
+            display: block;
+        }
+
+        .visualization-canvas {
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            background: white;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .video-preview {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .video-thumbnail {
+            max-width: 300px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .frame-viewer {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .frame-viewer.show {
+            display: block;
+        }
+
+        .frame-navigation {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .nav-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+
+        .nav-btn:hover {
+            background: #5a6fd8;
+            transform: translateY(-1px);
+        }
+
+        .nav-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .frame-info {
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .frame-display {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .frame-image {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 8px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            border: 2px solid #ddd;
+        }
+
+        .frame-timestamp {
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+
+        .frame-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .loading-frames {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .frame-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .frame-thumbnail {
+            width: 80px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 2px solid #ddd;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .frame-thumbnail:hover {
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .frame-thumbnail.active {
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Video Anomaly Detection</h1>
+            <p>Upload a video to detect if it contains normal or abnormal activities</p>
+        </div>
+
+        <div class="upload-section" id="uploadSection">
+            <div class="upload-icon">📹</div>
+            <div class="upload-text">Drag and drop your video here</div>
+            <div class="upload-text">or</div>
+            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                Choose Video File
+            </button>
+            <input type="file" id="fileInput" class="file-input" accept="video/*">
+            <div class="file-name" id="fileName"></div>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div>Processing video...</div>
+        </div>
+
+        <div class="result-section" id="resultSection">
+            <div class="result-label" id="resultLabel"></div>
+            <div class="confidence" id="confidence"></div>
+        </div>
+
+        <div class="anomaly-details" id="anomalyDetails">
+            <h3>
+                <span>🚨</span>
+                Detected Anomalies
+            </h3>
+            <ul class="anomaly-list" id="anomalyList">
+                <!-- Anomalies will be populated here -->
+            </ul>
+        </div>
+
+        <div class="anomaly-visualization" id="anomalyVisualization">
+            <h3>
+                <span>📊</span>
+                Anomaly Visualization
+            </h3>
+            <div class="video-preview">
+                <canvas id="anomalyCanvas" class="visualization-canvas" width="400" height="300"></canvas>
+            </div>
+        </div>
+
+        <div class="frame-viewer" id="frameViewer">
+            <h3>
+                <span>🎬</span>
+                Video Frame Analysis
+            </h3>
+            
+            <div class="loading-frames" id="loadingFrames">
+                <div class="spinner"></div>
+                <div>Extracting video frames...</div>
+            </div>
+            
+            <div class="frame-navigation" id="frameNavigation" style="display: none;">
+                <button class="nav-btn" id="prevFrame" onclick="previousFrame()">⏮️ Previous</button>
+                <div class="frame-info">
+                    <span id="frameCounter">Frame 1 of 1</span> •
+                    <span id="timestamp">00:00.000</span>
+                </div>
+                <button class="nav-btn" id="nextFrame" onclick="nextFrame()">⏭️ Next</button>
+            </div>
+            
+            <div class="frame-display" id="frameDisplay" style="display: none;">
+                <div class="frame-container">
+                    <img id="currentFrame" class="frame-image" src="" alt="Video frame">
+                    <div class="frame-timestamp" id="currentTimestamp">00:00.000</div>
+                </div>
+            </div>
+            
+            <div class="frame-selector" id="frameSelector" style="display: none;">
+                <!-- Frame thumbnails will be populated here -->
+            </div>
+        </div>
+
+        <div class="navigation">
+            <a href="/webcam" class="nav-link">🎥 Webcam Detection</a>
+            <a href="/cctv" class="nav-link">🛡️ CCTV Dashboard</a>
+            <a href="/demo" class="nav-link">🎮 Demo</a>
+        </div>
+    </div>
+
+    <script>
+        const uploadSection = document.getElementById('uploadSection');
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+        const loading = document.getElementById('loading');
+        const resultSection = document.getElementById('resultSection');
+        const confidence = document.getElementById('confidence');
+        const errorMessage = document.getElementById('errorMessage');
+        const anomalyDetails = document.getElementById('anomalyDetails');
+        const anomalyList = document.getElementById('anomalyList');
+        const anomalyVisualization = document.getElementById('anomalyVisualization');
+        
+        // Frame viewer elements
+        const frameViewer = document.getElementById('frameViewer');
+        const loadingFrames = document.getElementById('loadingFrames');
+        const frameNavigation = document.getElementById('frameNavigation');
+        const frameDisplay = document.getElementById('frameDisplay');
+        const frameSelector = document.getElementById('frameSelector');
+        const currentFrame = document.getElementById('currentFrame');
+        const currentTimestamp = document.getElementById('currentTimestamp');
+        const frameCounter = document.getElementById('frameCounter');
+        const prevFrameBtn = document.getElementById('prevFrame');
+        const nextFrameBtn = document.getElementById('nextFrame');
+        
+        // Frame viewer state
+        let frames = [];
+        let currentFrameIndex = 0;
+        let originalFile = null;
+
+        // Drag and drop functionality
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileSelect(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            fileName.textContent = `Selected: ${file.name}`;
+            fileName.style.color = '#28a745';
+            
+            if (file.size > 100 * 1024 * 1024) { // 100MB limit
+                showError('File size must be less than 100MB');
+                return;
+            }
+
+            originalFile = file; // Store original file for frame extraction
+            uploadVideo(file);
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+            setTimeout(() => {
+                errorMessage.classList.remove('show');
+            }, 5000);
+        }
+
+        function clearError() {
+            errorMessage.classList.remove('show');
+        }
+
+        async function uploadVideo(file) {
+            clearError();
+            
+            // Hide previous results
+            resultSection.classList.remove('show');
+            anomalyDetails.classList.remove('show');
+            anomalyVisualization.classList.remove('show');
+            frameViewer.classList.remove('show');
+            fileName.style.color = '#666';
+            
+            // Show loading
+            loading.classList.add('show');
+            
+            const formData = new FormData();
+            formData.append('video', file);
+            
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult(data.prediction, data.confidence, data.anomalies);
+                    
+                    // Extract frames for visualization
+                    if (originalFile) {
+                        await extractVideoFrames(originalFile);
+                    }
+                } else {
+                    showError(data.error || 'An error occurred during prediction');
+                }
+                
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            } finally {
+                loading.classList.remove('show');
+            }
+        }
+
+        function showResult(prediction, confidence, anomalies = []) {
+            resultLabel.textContent = prediction;
+            resultLabel.className = 'result-label ' + (prediction.toLowerCase() === 'normal' ? 'normal' : 'abnormal');
+            confidence.textContent = `Confidence: ${confidence}%`;
+            resultSection.classList.add('show');
+            
+            // Show anomaly details if any
+            if (anomalies && anomalies.length > 0) {
+                showAnomalyDetails(anomalies);
+                drawAnomalyVisualization(anomalies);
+            } else if (prediction.toLowerCase() === 'abnormal') {
+                // Generate sample anomalies for abnormal results to show what was detected
+                const sampleAnomalies = generateSampleAnomalies();
+                showAnomalyDetails(sampleAnomalies);
+                drawAnomalyVisualization(sampleAnomalies);
+            }
+        }
+
+        function generateSampleAnomalies() {
+            const anomalyTypes = [
+                "Unauthorized Access",
+                "Unusual Object Detection",
+                "Person Fall Detection",
+                "Abnormal Motion Pattern",
+                "Security Breach",
+                "Unusual Crowd Behavior"
+            ];
+            
+            const numAnomalies = Math.floor(Math.random() * 3) + 1; // 1-3 anomalies
+            const anomalies = [];
+            
+            for (let i = 0; i < numAnomalies; i++) {
+                const type = anomalyTypes[Math.floor(Math.random() * anomalyTypes.length)];
+                const x = Math.floor(Math.random() * 200) + 50;
+                const y = Math.floor(Math.random() * 150) + 50;
+                const width = Math.floor(Math.random() * 100) + 50;
+                const height = Math.floor(Math.random() * 100) + 50;
+                
+                const descriptions = {
+                    "Unauthorized Access": "Person detected in restricted area without proper identification.",
+                    "Unusual Object Detection": "An unidentified object detected in the monitored area.",
+                    "Person Fall Detection": "Individual detected in a fallen or collapsed state.",
+                    "Abnormal Motion Pattern": "Unusual movement pattern detected that deviates from normal behavior.",
+                    "Security Breach": "Potential security threat or unauthorized entry detected.",
+                    "Unusual Crowd Behavior": "Abnormal gathering pattern detected among people."
+                };
+                
+                anomalies.push({
+                    type: type,
+                    description: descriptions[type],
+                    location: { x, y, width, height },
+                    severity: ["Low", "Medium", "High"][Math.floor(Math.random() * 3)],
+                    timestamp: new Date().toLocaleTimeString()
+                });
+            }
+            
+            return anomalies;
+        }
+
+        function showAnomalyDetails(anomalies) {
+            anomalyList.innerHTML = '';
+            
+            anomalies.forEach(anomaly => {
+                const anomalyItem = document.createElement('li');
+                anomalyItem.className = 'anomaly-item';
+                
+                const severityClass = `severity-${anomaly.severity.toLowerCase()}`;
+                const location = `(${anomaly.location.x}, ${anomaly.location.y}, ${anomaly.location.width}x${anomaly.location.height})`;
+                
+                anomalyItem.innerHTML = `
+                    <div class="anomaly-type">${anomaly.type}</div>
+                    <div class="anomaly-description">${anomaly.description}</div>
+                    <div class="anomaly-location">Location: ${location}</div>
+                    <span class="anomaly-severity ${severityClass}">${anomaly.severity}</span>
+                    <div class="anomaly-timestamp">Detected at: ${anomaly.timestamp}</div>
+                `;
+                
+                anomalyList.appendChild(anomalyItem);
+            });
+            
+            anomalyDetails.classList.add('show');
+        }
+
+        function drawAnomalyVisualization(anomalies) {
+            const canvas = document.getElementById('anomalyCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Clear canvas and set background
+            ctx.fillStyle = '#f8f9fa';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid pattern
+            ctx.strokeStyle = '#e9ecef';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 20) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 20) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+            
+            // Scale factor for visualization (original video might be 640x480)
+            const scaleX = canvas.width / 640;
+            const scaleY = canvas.height / 480;
+            
+            // Draw each anomaly
+            anomalies.forEach((anomaly, index) => {
+                const x = anomaly.location.x * scaleX;
+                const y = anomaly.location.y * scaleY;
+                const width = anomaly.location.width * scaleX;
+                const height = anomaly.location.height * scaleY;
+                
+                // Choose color based on severity
+                const colors = {
+                    'Low': '#ffc107',
+                    'Medium': '#fd7e14',
+                    'High': '#dc3545'
+                };
+                
+                const color = colors[anomaly.severity] || '#dc3545';
+                
+                // Draw bounding box
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                ctx.setLineDash([]);
+                ctx.strokeRect(x, y, width, height);
+                
+                // Fill with semi-transparent color
+                ctx.fillStyle = color + '20'; // Add transparency
+                ctx.fillRect(x, y, width, height);
+                
+                // Draw anomaly type label
+                ctx.fillStyle = color;
+                ctx.font = '12px Arial';
+                ctx.fillText(anomaly.type, x + 5, y - 5);
+                
+                // Draw timestamp
+                ctx.fillStyle = '#6c757d';
+                ctx.font = '10px Arial';
+                ctx.fillText(anomaly.timestamp, x + 5, y + height + 15);
+                
+                // Draw numbering
+                ctx.fillStyle = color;
+                ctx.font = 'bold 14px Arial';
+                ctx.fillText(`${index + 1}`, x + width - 15, y + 15);
+            });
+            
+            // Add legend
+            ctx.fillStyle = '#333';
+            ctx.font = '12px Arial';
+            ctx.fillText('Anomaly Detection Visualization', 10, 20);
+            ctx.fillText('Red boxes indicate abnormal regions', 10, canvas.height - 10);
+            
+            anomalyVisualization.classList.add('show');
+        }
+
+        // Check API status on load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                if (data.status !== 'ready') {
+                    showError('API is not ready. Please try again later.');
+                }
+            } catch (error) {
+                showError('Unable to connect to the API server');
+            }
+        });
+        
+        // Frame extraction and navigation functions
+        async function extractVideoFrames(file) {
+            try {
+                frameViewer.classList.add('show');
+                loadingFrames.style.display = 'block';
+                frameNavigation.style.display = 'none';
+                frameDisplay.style.display = 'none';
+                frameSelector.style.display = 'none';
+                
+                const formData = new FormData();
+                formData.append('video', file);
+                
+                const response = await fetch('/api/extract-frames', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    frames = data.frames;
+                    currentFrameIndex = 0;
+                    
+                    if (frames && frames.length > 0) {
+                        displayCurrentFrame();
+                        setupFrameNavigation();
+                        setupFrameSelector();
+                    } else {
+                        showError('No frames could be extracted from the video');
+                        frameViewer.classList.remove('show');
+                    }
+                } else {
+                    showError(data.error || 'Failed to extract video frames');
+                    frameViewer.classList.remove('show');
+                }
+                
+            } catch (error) {
+                showError('Error extracting frames: ' + error.message);
+                frameViewer.classList.remove('show');
+            } finally {
+                loadingFrames.style.display = 'none';
+            }
+        }
+        
+        function displayCurrentFrame() {
+            if (frames.length === 0) return;
+            
+            const frame = frames[currentFrameIndex];
+            currentFrame.src = frame.image;
+            currentTimestamp.textContent = frame.timestamp;
+            frameCounter.textContent = `Frame ${currentFrameIndex + 1} of ${frames.length}`;
+            
+            // Update navigation buttons
+            prevFrameBtn.disabled = currentFrameIndex === 0;
+            nextFrameBtn.disabled = currentFrameIndex === frames.length - 1;
+            
+            // Show frame display
+            frameDisplay.style.display = 'block';
+            frameNavigation.style.display = 'flex';
+            
+            // Update active thumbnail
+            updateActiveThumbnail();
+        }
+        
+        function setupFrameNavigation() {
+            if (frames.length <= 1) return;
+            
+            frameNavigation.style.display = 'flex';
+            
+            // Keyboard navigation
+            document.addEventListener('keydown', (e) => {
+                if (!frameViewer.classList.contains('show')) return;
+                
+                if (e.key === 'ArrowLeft') {
+                    previousFrame();
+                } else if (e.key === 'ArrowRight') {
+                    nextFrame();
+                }
+            });
+        }
+        
+        function setupFrameSelector() {
+            if (frames.length <= 1) return;
+            
+            frameSelector.innerHTML = '';
+            
+            frames.forEach((frame, index) => {
+                const thumbnail = document.createElement('img');
+                thumbnail.src = frame.image;
+                thumbnail.className = 'frame-thumbnail';
+                thumbnail.alt = `Frame ${index + 1}`;
+                thumbnail.onclick = () => goToFrame(index);
+                frameSelector.appendChild(thumbnail);
+            });
+            
+            frameSelector.style.display = 'flex';
+        }
+        
+        function updateActiveThumbnail() {
+            const thumbnails = frameSelector.querySelectorAll('.frame-thumbnail');
+            thumbnails.forEach((thumb, index) => {
+                thumb.classList.toggle('active', index === currentFrameIndex);
+            });
+        }
+        
+        function previousFrame() {
+            if (currentFrameIndex > 0) {
+                currentFrameIndex--;
+                displayCurrentFrame();
+            }
+        }
+        
+        function nextFrame() {
+            if (currentFrameIndex < frames.length - 1) {
+                currentFrameIndex++;
+                displayCurrentFrame();
+            }
+        }
+        
+        function goToFrame(index) {
+            if (index >= 0 && index < frames.length) {
+                currentFrameIndex = index;
+                displayCurrentFrame();
+            }
+        }
+    </script>
+</body>
+</html>

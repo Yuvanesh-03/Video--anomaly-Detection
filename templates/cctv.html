@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCTV Monitoring Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a1a;
+            color: white;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: #2c3e50;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: #ecf0f1;
+        }
+
+        .header p {
+            color: #bdc3c7;
+            font-size: 1.1em;
+        }
+
+        .dashboard {
+            padding: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .cameras-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 20px;
+            height: calc(100vh - 200px);
+        }
+
+        .camera-panel {
+            background: #34495e;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+
+        .camera-panel:hover {
+            transform: scale(1.02);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+
+        .camera-header {
+            background: rgba(52, 73, 94, 0.9);
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+        }
+
+        .camera-title {
+            font-weight: bold;
+            color: white;
+        }
+
+        .camera-status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.online {
+            background-color: #27ae60;
+        }
+
+        .status-dot.warning {
+            background-color: #f39c12;
+            animation: none;
+        }
+
+        .status-dot.alert {
+            background-color: #e74c3c;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .camera-video {
+            width: 100%;
+            height: 100%;
+            background: #2c3e50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .video-placeholder {
+            text-align: center;
+            color: #95a5a6;
+        }
+
+        .video-placeholder h3 {
+            font-size: 1.2em;
+            margin-bottom: 5px;
+        }
+
+        .video-placeholder p {
+            font-size: 0.9em;
+        }
+
+        .anomaly-overlay {
+            position: absolute;
+            border: 3px solid #e74c3c;
+            background: rgba(231, 76, 60, 0.2);
+            border-radius: 5px;
+            animation: blink 1s infinite alternate;
+        }
+
+        @keyframes blink {
+            0% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .anomaly-label {
+            position: absolute;
+            top: -25px;
+            left: 0;
+            background: #e74c3c;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .anomaly-info {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            display: none;
+        }
+
+        .anomaly-info.show {
+            display: block;
+        }
+
+        .controls {
+            background: #2c3e50;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-start {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-stop {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+        }
+
+        .btn:disabled {
+            background: #7f8c8d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .dashboard-stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: #34495e;
+            padding: 10px 15px;
+            border-radius: 5px;
+            text-align: center;
+            min-width: 100px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #27ae60;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            color: #bdc3c7;
+            margin-top: 2px;
+        }
+
+        .navigation {
+            text-align: center;
+            margin-top: 20px;
+            padding: 20px;
+        }
+
+        .nav-link {
+            color: #3498db;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 10px 20px;
+            border: 2px solid #3498db;
+            border-radius: 20px;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover {
+            background: #3498db;
+            color: white;
+        }
+
+        .alert-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 1000;
+            display: none;
+        }
+
+        .alert-panel.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .alert-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .alert-message {
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🛡️ CCTV Monitoring Dashboard</h1>
+        <p>Real-time surveillance with AI-powered anomaly detection</p>
+    </div>
+
+    <div class="dashboard">
+        <div class="controls">
+            <div class="control-buttons">
+                <button class="btn btn-start" id="startAllBtn" onclick="startAllCameras()">
+                    Start All Cameras
+                </button>
+                <button class="btn btn-stop" id="stopAllBtn" onclick="stopAllCameras()" disabled>
+                    Stop All Cameras
+                </button>
+            </div>
+            
+            <div class="dashboard-stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="activeCameras">0</div>
+                    <div class="stat-label">Active</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="anomalyCount">0</div>
+                    <div class="stat-label">Anomalies</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="uptime">00:00</div>
+                    <div class="stat-label">Uptime</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="cameras-grid">
+            <div class="camera-panel" id="camera1">
+                <div class="camera-header">
+                    <div class="camera-title">📹 Camera 1 - Main Entrance</div>
+                    <div class="camera-status">
+                        <div class="status-dot offline" id="status1"></div>
+                        <span id="text1">Offline</span>
+                    </div>
+                </div>
+                <div class="camera-video" id="video1">
+                    <div class="video-placeholder">
+                        <h3>🎥 Camera 1</h3>
+                        <p>Click "Start All Cameras" to begin monitoring</p>
+                    </div>
+                </div>
+                <div class="anomaly-info" id="info1">
+                    <strong id="anomalyType1">No anomalies detected</strong>
+                    <div id="anomalyDesc1"></div>
+                </div>
+            </div>
+
+            <div class="camera-panel" id="camera2">
+                <div class="camera-header">
+                    <div class="camera-title">📹 Camera 2 - Parking Area</div>
+                    <div class="camera-status">
+                        <div class="status-dot offline" id="status2"></div>
+                        <span id="text2">Offline</span>
+                    </div>
+                </div>
+                <div class="camera-video" id="video2">
+                    <div class="video-placeholder">
+                        <h3>🎥 Camera 2</h3>
+                        <p>Click "Start All Cameras" to begin monitoring</p>
+                    </div>
+                </div>
+                <div class="anomaly-info" id="info2">
+                    <strong id="anomalyType2">No anomalies detected</strong>
+                    <div id="anomalyDesc2"></div>
+                </div>
+            </div>
+
+            <div class="camera-panel" id="camera3">
+                <div class="camera-header">
+                    <div class="camera-title">📹 Camera 3 - Office Floor</div>
+                    <div class="camera-status">
+                        <div class="status-dot offline" id="status3"></div>
+                        <span id="text3">Offline</span>
+                    </div>
+                </div>
+                <div class="camera-video" id="video3">
+                    <div class="video-placeholder">
+                        <h3>🎥 Camera 3</h3>
+                        <p>Click "Start All Cameras" to begin monitoring</p>
+                    </div>
+                </div>
+                <div class="anomaly-info" id="info3">
+                    <strong id="anomalyType3">No anomalies detected</strong>
+                    <div id="anomalyDesc3"></div>
+                </div>
+            </div>
+
+            <div class="camera-panel" id="camera4">
+                <div class="camera-header">
+                    <div class="camera-title">📹 Camera 4 - Warehouse</div>
+                    <div class="camera-status">
+                        <div class="status-dot offline" id="status4"></div>
+                        <span id="text4">Offline</span>
+                    </div>
+                </div>
+                <div class="camera-video" id="video4">
+                    <div class="video-placeholder">
+                        <h3>🎥 Camera 4</h3>
+                        <p>Click "Start All Cameras" to begin monitoring</p>
+                    </div>
+                </div>
+                <div class="anomaly-info" id="info4">
+                    <strong id="anomalyType4">No anomalies detected</strong>
+                    <div id="anomalyDesc4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert-panel" id="alertPanel">
+        <div class="alert-title">🚨 ANOMALY DETECTED</div>
+        <div class="alert-message" id="alertMessage"></div>
+    </div>
+
+    <div class="navigation">
+        <a href="/" class="nav-link">📤 Video Upload</a>
+        <a href="/webcam" class="nav-link">🎥 Single Webcam</a>
+        <a href="/demo" class="nav-link">🎮 Demo</a>
+    </div>
+
+    <script>
+        const cameras = [
+            { id: 1, name: "Main Entrance", status: "offline", hasAnomaly: false },
+            { id: 2, name: "Parking Area", status: "offline", hasAnomaly: false },
+            { id: 3, name: "Office Floor", status: "offline", hasAnomaly: false },
+            { id: 4, name: "Warehouse", status: "offline", hasAnomaly: false }
+        ];
+
+        let isMonitoring = false;
+        let startTime = null;
+        let anomalyCount = 0;
+
+        function updateCameraStatus(cameraId, status, anomalyType = null, anomalyDesc = null) {
+            const statusDot = document.getElementById(`status${cameraId}`);
+            const statusText = document.getElementById(`text${cameraId}`);
+            const anomalyInfo = document.getElementById(`info${cameraId}`);
+            const anomalyTypeEl = document.getElementById(`anomalyType${cameraId}`);
+            const anomalyDescEl = document.getElementById(`anomalyDesc${cameraId}`);
+            const videoEl = document.getElementById(`video${cameraId}`);
+
+            // Update status
+            statusDot.className = `status-dot ${status}`;
+            statusText.textContent = status === 'online' ? 'Online' : status === 'alert' ? 'Alert!' : 'Offline';
+
+            if (status === 'online') {
+                // Replace placeholder with video simulation
+                videoEl.innerHTML = `
+                    <canvas id="canvas${cameraId}" width="400" height="300" style="background: #2c3e50; border-radius: 5px;"></canvas>
+                    <div class="anomaly-overlay" id="overlay${cameraId}" style="display: none;">
+                        <div class="anomaly-label">ANOMALY</div>
+                    </div>
+                `;
+                
+                // Start drawing simulation
+                startCameraSimulation(cameraId);
+            } else if (status === 'alert') {
+                // Show anomaly information
+                if (anomalyType && anomalyDesc) {
+                    anomalyTypeEl.textContent = anomalyType;
+                    anomalyDescEl.textContent = anomalyDesc;
+                    anomalyInfo.classList.add('show');
+                }
+            } else {
+                // Reset to placeholder
+                videoEl.innerHTML = `
+                    <div class="video-placeholder">
+                        <h3>🎥 Camera ${cameraId}</h3>
+                        <p>Click "Start All Cameras" to begin monitoring</p>
+                    </div>
+                `;
+                anomalyInfo.classList.remove('show');
+            }
+        }
+
+        function startCameraSimulation(cameraId) {
+            const canvas = document.getElementById(`canvas${cameraId}`);
+            const ctx = canvas.getContext('2d');
+            let frame = 0;
+            
+            function drawFrame() {
+                if (!isMonitoring) return;
+                
+                // Clear canvas
+                ctx.fillStyle = '#2c3e50';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw grid pattern
+                ctx.strokeStyle = '#34495e';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < canvas.width; i += 20) {
+                    ctx.beginPath();
+                    ctx.moveTo(i, 0);
+                    ctx.lineTo(i, canvas.height);
+                    ctx.stroke();
+                }
+                for (let i = 0; i < canvas.height; i += 20) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, i);
+                    ctx.lineTo(canvas.width, i);
+                    ctx.stroke();
+                }
+                
+                // Draw fake video content (moving circles)
+                ctx.fillStyle = '#3498db';
+                const x = (Math.sin(frame * 0.1) * 100) + canvas.width / 2;
+                const y = (Math.cos(frame * 0.15) * 50) + canvas.height / 2;
+                ctx.beginPath();
+                ctx.arc(x, y, 20, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Add some random anomalies
+                if (Math.random() < 0.02 && cameras[cameraId - 1].status === 'online') { // 2% chance per frame
+                    showAnomaly(cameraId);
+                }
+                
+                frame++;
+                setTimeout(() => requestAnimationFrame(drawFrame), 100);
+            }
+            
+            drawFrame();
+        }
+
+        function showAnomaly(cameraId) {
+            const overlay = document.getElementById(`overlay${cameraId}`);
+            const anomalyInfo = document.getElementById(`info${cameraId}`);
+            const anomalyTypeEl = document.getElementById(`anomalyType${cameraId}`);
+            const anomalyDescEl = document.getElementById(`anomalyDesc${cameraId}`);
+            
+            // Random anomaly type
+            const anomalies = [
+                "Unauthorized Access",
+                "Unusual Object Detection",
+                "Person Fall Detected",
+                "Security Breach"
+            ];
+            
+            const type = anomalies[Math.floor(Math.random() * anomalies.length)];
+            const desc = `Detected at ${new Date().toLocaleTimeString()}`;
+            
+            // Show overlay
+            overlay.style.display = 'block';
+            overlay.style.left = Math.random() * 200 + 'px';
+            overlay.style.top = Math.random() * 150 + 'px';
+            overlay.style.width = Math.random() * 100 + 50 + 'px';
+            overlay.style.height = Math.random() * 100 + 50 + 'px';
+            
+            // Show info
+            anomalyTypeEl.textContent = type;
+            anomalyDescEl.textContent = desc;
+            anomalyInfo.classList.add('show');
+            
+            // Update status
+            updateCameraStatus(cameraId, 'alert', type, desc);
+            
+            // Show alert
+            showAlert(`Camera ${cameraId}: ${type}`);
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                anomalyInfo.classList.remove('show');
+                updateCameraStatus(cameraId, 'online');
+                anomalyCount++;
+                updateStats();
+            }, 3000);
+        }
+
+        function showAlert(message) {
+            const alertPanel = document.getElementById('alertPanel');
+            const alertMessage = document.getElementById('alertMessage');
+            alertMessage.textContent = message;
+            alertPanel.classList.add('show');
+            
+            setTimeout(() => {
+                alertPanel.classList.remove('show');
+            }, 4000);
+        }
+
+        function updateStats() {
+            const activeCount = cameras.filter(cam => cam.status === 'online' || cam.status === 'alert').length;
+            document.getElementById('activeCameras').textContent = activeCount;
+            document.getElementById('anomalyCount').textContent = anomalyCount;
+            
+            if (startTime) {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                document.getElementById('uptime').textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+        }
+
+        function startAllCameras() {
+            if (isMonitoring) return;
+            
+            isMonitoring = true;
+            startTime = Date.now();
+            anomalyCount = 0;
+            
+            document.getElementById('startAllBtn').disabled = true;
+            document.getElementById('stopAllBtn').disabled = false;
+            
+            // Start all cameras
+            cameras.forEach(camera => {
+                camera.status = 'online';
+                updateCameraStatus(camera.id, 'online');
+            });
+            
+            // Update stats every second
+            setInterval(updateStats, 1000);
+        }
+
+        function stopAllCameras() {
+            isMonitoring = false;
+            
+            document.getElementById('startAllBtn').disabled = false;
+            document.getElementById('stopAllBtn').disabled = true;
+            
+            // Stop all cameras
+            cameras.forEach(camera => {
+                camera.status = 'offline';
+                updateCameraStatus(camera.id, 'offline');
+            });
+            
+            startTime = null;
+            updateStats();
+        }
+
+        // Initialize
+        updateStats();
+    </script>
+</body>
+</html>
